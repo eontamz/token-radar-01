@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar — token-radar-01</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Token Launch Radar</h1>
+    <p class="sub">Which protocols that record no token yet would be worth the most if they launched one — and what to do to farm them.</p>
+  </div>
+  <div class="top-meta">
+    <div>Snapshot <b id="m-asof"></b></div>
+    <div>Model <b>radar-2</b></div>
+    <div>Source <b>DefiLlama</b></div>
+  </div>
+</header>
+<nav class="nav" aria-label="Sections">
+  <a href="#overview">Overview</a><a href="#board-sec">Board</a><a href="#charts">Charts</a><a href="#watch-sec">Watchlist</a><a href="#live-sec">Live</a><a href="#unc-sec">Uncertain</a><a href="#excl-sec">Excluded</a><a href="#farm-sec">Farming</a><a href="#cmp-sec">Compare</a><a href="#method">Methodology</a>
+</nav>
+
+<section class="cards" id="overview" aria-label="Overview"></section>
+
+<section class="panel" id="universe">
+  <h2>Protocol universe <span class="note">758 protocols, one snapshot date</span></h2>
+  <div class="u-grid">
+    <div class="chart" id="ch-universe" role="img" aria-label="Snapshot classification chart"></div>
+    <div>
+      <p class="lede" id="u-text"></p>
+      <h3>Highlights</h3>
+      <ul id="highlights"></ul>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="board-sec">
+  <h2>Ranked board <span class="note">198 pre-token protocols, by implied value</span></h2>
+  <p class="lede">Every protocol below records no token in the snapshot. The watchlist is the floor, never the ceiling: 40 rows carry the watchlist badge, 158 more are eligible protocols the list does not name. Implied values are <b>model estimates</b>, not prices.</p>
+  <div class="controls">
+    <input id="q" type="search" placeholder="Search name or slug…" aria-label="Search">
+    <select id="f-cat" aria-label="Category"><option value="">All categories</option></select>
+    <select id="f-chain" aria-label="Chain"><option value="">All chains</option></select>
+    <select id="f-tvl" aria-label="TVL band">
+      <option value="">Any TVL</option><option value="b">TVL $1B or more</option>
+      <option value="m">TVL $100M–$1B</option><option value="s">TVL under $100M</option>
+    </select>
+    <select id="f-age" aria-label="Age">
+      <option value="">Any age</option><option value="u">Age unknown</option>
+      <option value="y">Under 180 days</option><option value="m">180–364 days</option><option value="o">365 days or more</option>
+    </select>
+    <select id="f-growth" aria-label="7-day change">
+      <option value="">Any 7-day change</option><option value="p">Grew in 7 days</option><option value="n">Fell in 7 days</option>
+    </select>
+    <select id="f-rank" aria-label="Rank range">
+      <option value="">Any rank</option><option value="t10">Rank 1–10</option><option value="t50">Rank 11–50</option><option value="t100">Rank 51–100</option><option value="rest">Rank 101–198</option>
+    </select>
+    <label class="check"><input id="f-watch" type="checkbox"> Watchlist only</label>
+    <select id="sort" aria-label="Sort by">
+      <option value="rank">Sort: rank</option><option value="tvl">Sort: TVL</option>
+      <option value="change">Sort: 7-day change</option><option value="implied">Sort: implied value</option>
+      <option value="age">Sort: age</option>
+    </select>
+    <button id="f-reset" type="button">Reset filters</button>
+  </div>
+  <p class="count" id="count"></p>
+  <p class="note" id="f-active"></p>
+  <div class="controls">
+    <button id="exp-all" type="button">Export board CSV</button>
+    <button id="exp-filt" type="button">Export filtered CSV</button>
+    <button id="cmp-go" type="button" disabled>Compare selected</button>
+  </div>
+  <div class="table-wrap">
+  <table id="board">
+    <thead><tr>
+      <th data-k="rank">Rank</th><th>Protocol</th><th>Category</th><th>Chains</th>
+      <th data-k="tvl">TVL</th><th data-k="change">7d</th><th data-k="implied">Implied value</th>
+      <th>80% interval</th><th data-k="age">Age</th><th title="Compare">Cmp</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  </div>
+  <p class="note">Sorting and filtering never change an implied value. The rank column always shows the protocol's original rank. Tick Compare on two to four rows to compare them below.</p>
+</section>
+
+<section class="panel" id="detail" hidden>
+  <h2 id="d-name"></h2>
+  <p class="lede" id="d-sub"></p>
+  <div class="detail-grid">
+    <div>
+      <h3>Snapshot <span class="tag">fact</span></h3>
+      <dl id="d-facts"></dl>
+      <h3>Implied value <span class="tag">model estimate</span></h3>
+      <dl id="d-value"></dl>
+      <p class="note" id="d-why"></p>
+      <h3>Prediction intervals <span class="tag">model estimate</span></h3>
+      <div class="chart" id="ch-interval" role="img" aria-label="Prediction interval chart"></div>
+      <p class="cap" id="cap-interval"></p>
+    </div>
+    <div>
+      <h3>Farm plan <span class="tag">illustrative estimate</span></h3>
+      <ol id="d-farm"></ol>
+      <p class="note" id="d-econ"></p>
+      <h3>Farming cost calculator <span class="tag">illustrative estimate</span></h3>
+      <p class="note">Change the capital to see how the estimated gas share moves. This changes only an illustrative cost share, never a return.</p>
+      <label>Your capital ($) <input id="calc-cap" type="number" min="0" step="10" inputmode="numeric"></label>
+      <p class="note" id="calc-out"></p>
+      <p class="warn">No airdrop is promised. No profit is promised. The capital can lose value if the protocol fails or the market moves.</p>
+    </div>
+  </div>
+  <button id="d-close" type="button">Close detail</button>
+</section>
+
+<section class="panel" id="charts">
+  <h2>Charts <span class="note">all figures from the supplied snapshot and the locked model</span></h2>
+  <div class="chart-grid">
+    <div class="chart"><h3>Top protocols by implied value</h3><div class="seg"><button id="top10" type="button">Top 10</button><button id="top20" type="button">Top 20</button></div><div id="ch-top"></div><p class="cap" id="cap-top"></p></div>
+    <div class="chart"><h3>TVL distribution of ranked protocols</h3><div id="ch-tvl"></div><p class="cap" id="cap-tvl"></p></div>
+    <div class="chart"><h3>Protocols by category</h3><div id="ch-cat"></div><p class="cap" id="cap-cat"></p></div>
+    <div class="chart"><h3>Protocols by main chain</h3><div id="ch-chain"></div><p class="cap" id="cap-chain"></p></div>
+    <div class="chart"><h3>Farming economics by capital band</h3><div id="ch-farm"></div><p class="cap" id="cap-farm"></p></div>
+    <div class="chart"><h3>Data quality and coverage</h3><div id="ch-quality"></div><p class="cap" id="cap-quality"></p></div>
+    <div class="chart"><h3>Model validation</h3><div id="ch-valid"></div><p class="cap" id="cap-valid"></p></div>
+  </div>
+</section>
+
+<section class="panel" id="watch-sec">
+  <h2>Watchlist explorer <span class="note">40 protocols, all ranked</span></h2>
+  <p class="lede">The watchlist is the competition's own list of 40 pre-token protocols. Every one is on the board below; the badge marks them there too. The watchlist is a subset of the ranked board, never an extra group.</p>
+  <div class="controls">
+    <select id="w-sort" aria-label="Sort watchlist">
+      <option value="rank">Sort: rank</option><option value="tvl">Sort: TVL</option><option value="implied">Sort: implied value</option>
+    </select>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Rank</th><th>Protocol</th><th>Category</th><th>Chains</th><th>TVL</th><th>Implied value</th><th>80% interval</th></tr></thead>
+    <tbody id="watch-rows"></tbody>
+  </table></div>
+  <p class="note">Key uncertainties: every watchlist value is a model estimate with the same 80% interval multiple as the rest of the board, and the ranking order is the TVL order. Click a row to open its detail.</p>
+</section>
+
+<section class="panel" id="live-sec">
+  <h2>Live-token protocols <span class="note">top 24 by market cap, of 158</span></h2>
+  <p class="lede">These protocols already record a token, so this section shows the market's own value, never a model estimate. They are never ranked on the board above. Market caps are observed snapshot facts; a blank means the snapshot records no market cap for that protocol.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Protocol</th><th>Category</th><th>Chains</th><th>TVL</th><th>Market cap</th><th>7d</th></tr></thead>
+    <tbody id="live-rows"></tbody>
+  </table></div>
+</section>
+
+<section class="panel" id="unc-sec">
+  <h2>Uncertain protocols <span class="note">258, symbol recorded, no CoinGecko id</span></h2>
+  <p class="lede">A symbol is recorded but no CoinGecko id, so the token status cannot be settled from the snapshot. They are shown here, not ranked, and not counted as pre-token. To verify one, the snapshot would need a CoinGecko id and a market cap, or an official statement from the protocol that no token exists.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Protocol</th><th>Category</th><th>Chains</th><th>TVL</th><th>Symbol</th></tr></thead>
+    <tbody id="unc-rows"></tbody>
+  </table></div>
+</section>
+
+<section class="panel" id="excl-sec">
+  <h2>Excluded protocols <span class="note">144 pre-token protocols, by rule</span></h2>
+  <p class="lede">Every excluded protocol fails at least one written rule from the competition README. Exclusion follows the written competition rules. Filter by the rule to see which protocols it removes.</p>
+  <div class="controls">
+    <select id="x-reason" aria-label="Exclusion reason"><option value="">All reasons</option></select>
+  </div>
+  <dl id="excl"></dl>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Protocol</th><th>Category</th><th>Chains</th><th>TVL</th><th>Reason</th></tr></thead>
+    <tbody id="excl-rows"></tbody>
+  </table></div>
+</section>
+
+<section class="panel" id="farm-sec">
+  <h2>Farming intelligence <span class="note">one six-step plan per ranked protocol</span></h2>
+  <p class="lede" id="farm-lede"></p>
+  <p class="note">Three kinds of plan. <b>Category-derived:</b> the action fits the protocol's category (a vault, a pool, a bridge). <b>Generic illustrative:</b> the category gives no specific action, so the plan uses a plain deposit; it is an illustration, not a verified opportunity. <b>Verification-first:</b> payment networks, which take no deposits — the plan allocates no capital until an opportunity is verified on the protocol's own official pages. No plan invents an incentive, a yield, a reward or an airdrop.</p>
+</section>
+
+<section class="panel" id="cmp-sec">
+  <h2>Protocol comparison <span class="note">two to four protocols, side by side</span></h2>
+  <p class="lede" id="cmp-lede">Tick Compare on two to four board rows, then press Compare selected. Or open #compare=gauntlet,veda.</p>
+  <div class="table-wrap"><table id="cmp-table"><tbody id="cmp-rows"></tbody></table></div>
+</section>
+
+<section class="panel" id="method">
+  <h2>How this radar works</h2>
+  <details open>
+    <summary>What the snapshot says <span class="tag">fact</span></summary>
+    <p>Snapshot dated <b>2026-11-14</b>, fetched from DefiLlama: 758 protocols, 40 on the watchlist. A protocol is pre-token when it records no token — market cap, CoinGecko id and symbol all null. 342 are pre-token, 158 record a live token, 258 record a symbol but no CoinGecko id. The watchlist rule keeps pre-token protocols at or above the $50M floor that are not a wrapped, staked or bridged product, not a versioned pool, not an exchange product, and not in an excluded category. The watchlist is the floor, never the ceiling: the board ranks 198 eligible pre-token protocols, 40 on the watchlist and 158 not on it.</p>
+  </details>
+  <details>
+    <summary>The value model <span class="tag">model estimate</span></summary>
+    <p><b>radar-2:</b> implied value = round(exp(6.9646 + 0.5223 × ln(TVL))). The two constants are the ordinary-least-squares fit of log market cap on log TVL over the 128 live-token protocols with a positive market cap. The value grows roughly with the square root of TVL. 7-day change, age, category and chain count are shown as context only: each was tested as a value driver and rejected by repeated nested validation, so none of them enters the formula. <b>The ranking order is therefore the TVL order.</b> The ranking is still a calibrated implied-value ranking, not a TVL sort: the values are fitted market-cap estimates with stated error bars, and the equivalence is stated wherever the ranking is shown.</p>
+  </details>
+  <details>
+    <summary>How good the model is <span class="tag">validation result</span></summary>
+    <p>Repeated 5-fold nested cross-validation (5 repeats, 640 predictions, pre-registered): median absolute log error 1.277, median absolute percentage error 0.850, bias −0.020. Typical error is about ×3.59: a typical implied value is within roughly 3.6 times the live protocol's actual market cap, in either direction. The 80% empirical prediction interval is implied × [0.054, 9.201] — 170 times wide — with observed coverage 0.800 on live tokens. It is a prediction interval measured on out-of-fold residuals, not a confidence interval, and its coverage for pre-token protocols is not guaranteed: it covers 0.60 of Lending protocols and 1.00 of RWA protocols in the validation. The same method gives a 50% interval of implied × [0.305, 4.144] and a 90% interval of implied × [0.032, 30.652]; all three are empirical prediction intervals from out-of-fold residuals, not confidence intervals and not guarantees. Challenger models with growth, age, chain count and category effects were all tested and all lost to radar-2; the inner-selection procedure that preferred them scored worse out of sample, which is why this radar keeps the simple model and shows its error instead of hiding it.</p>
+  </details>
+  <details>
+    <summary>What the numbers mean</summary>
+    <p>Snapshot figures are facts dated 2026-11-14. Implied values and prediction intervals are model estimates. Error metrics and coverage are validation results measured on live tokens. Farm capital, gas and time are illustrative estimates under stated assumptions, never measured fees: the snapshot carries no gas data. The 20 above-floor protocols not on the watchlist account for $425,747,456 of the board's $2,273,601,956 total modelled implied value (18.7%): that is a share of a model output, not money at risk and not a proven future loss. Their parent protocol is not in the snapshot, so their status is uncertain and they are included following the README's floor rule, not because the radar knows their parentage.</p>
+  </details>
+  <details>
+    <summary>Limitations</summary>
+    <p>The model was fitted on live tokens and is applied to pre-token protocols; that transfer is an assumption, not a fact. The constants come from one snapshot day. The interval is very wide. The farm plans are category-level, not verified per protocol. Payment networks get a verification-first plan that allocates no capital until an opportunity is verified on the protocol's own official pages. Farm gas is estimated at $17–$25 per plan, which is about 34%–50% of the $50 capital band, about 17% of $100 and about 14% of $150; the ratio is shown on every plan. No launch date and no launch probability is claimed anywhere: the radar asks what a token would be worth if the protocol's record stayed as it is.</p>
+  </details>
+</section>
+
+<footer>
+  <p>Token Launch Radar · model radar-2 · snapshot 2026-11-14 · source DefiLlama · built for make.fun competition token-radar-01. Implied values are estimates, not prices. No airdrop and no profit is promised.</p>
+</footer>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

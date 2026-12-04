@@ -1,0 +1,55 @@
+# Token Radar 01 — never commit secrets, credentials, or build transcripts.
+# This file is a design prepared in Phase 1B; no commit is made in this phase.
+
+# Secrets and credentials
+.env
+.env.*
+*.pem
+*.key
+*credentials*
+*secret*
+id_rsa*
+id_ed25519*
+makefun-keypair.json
+.makefun/
+
+# Wallets
+*.wallet
+wallet*.json
+**/wallet*.json
+
+# Muse internals — session logs, token usage, transcript bundles
+*.jsonl
+*.tar.gz
+muse-usage*.json
+usage*.jsonl
+**/sessions/
+**/transcripts/
+**/bundles/
+
+# Dependencies and caches
+node_modules/
+.npm/
+.cache/
+ms-playwright/
+playwright-report/
+test-results/
+
+# Build and diagnostic output
+/output/
+dist/
+# Generated program output (main.ts writes these into the output directory)
+board.json
+data.js
+dossier.json
+*.log
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+
+# Phase 0 and Phase 1A diagnostic output (kept outside the repository)
+phase0/
+phase1a/
+kit-download*.bin
