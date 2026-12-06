@@ -19,6 +19,9 @@ h3{margin:18px 0 6px;font-size:15px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:16px 32px;padding:20px 24px}
 .lede{color:var(--mut);max-width:900px;margin:0 0 14px}
 .note{color:var(--mut);font-size:13px}
+.integrity{font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 14px}
+.integrity.ok{border-color:var(--acc);color:var(--acc)}
+.integrity.bad{border-color:#a33;color:#a33}
 .tag{display:inline-block;background:var(--acc2);color:var(--acc);border-radius:20px;padding:1px 8px;font-size:11px;font-weight:600;vertical-align:middle}
 .controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .controls input,.controls select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
@@ -38,6 +41,7 @@ tbody tr:hover{background:var(--acc2)}
 .neg{color:#a33}
 .pos{color:var(--acc)}
 .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.detail-grid>div{min-width:0}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0}
 dt{color:var(--mut)}
 dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}

@@ -45,18 +45,55 @@
   }).join('');
   $('m-asof').textContent = R.as_of;
 
+  /* Integrity self-check: recompute the board in the browser; failures are shown, never hidden. */
+  (function () {
+    var el = $('integrity'), m = R.model, f = [];
+    var re = R.rows.map(function (r) { return Math.max(1, Math.round(Math.exp(m.log_intercept + m.log_slope * Math.log(r.tvl_usd)))); });
+    var bad = R.rows.filter(function (r, j) { return re[j] !== r.implied_value_usd; }).length;
+    if (bad) f.push(bad + ' values mismatch');
+    var ord = R.rows.slice().sort(function (a, b) {
+      return b.implied_value_usd - a.implied_value_usd || b.tvl_usd - a.tvl_usd
+        || (a.age_days === null ? 1 : b.age_days === null ? -1 : a.age_days - b.age_days)
+        || (a.slug < b.slug ? -1 : 1);
+    });
+    if (ord.some(function (r, j) { return r.slug !== R.rows[j].slug || r.rank !== j + 1; })) f.push('rank/order mismatch');
+    var tb = 0, tr = 0;
+    R.rows.forEach(function (r, j) { tb += r.implied_value_usd; tr += re[j]; });
+    if (tb !== tr) f.push('totals mismatch');
+    var ws = new Set(R.watchlist || []);
+    if (ws.size !== 40 || R.rows.some(function (r) { return r.watchlist !== ws.has(r.slug); })) f.push('watchlist mismatch');
+    var uni = R.universe || [], c = {};
+    uni.forEach(function (u) { c[u.cls] = (c[u.cls] || 0) + 1; });
+    var ok = uni.length === 758 && c.ranked === 198 && c.live === 158 && c.uncertain === 258 && c.excluded === 144
+      && uni.every(function (u) { return u.cls !== 'ranked' || R.rows.some(function (r) { return r.slug === u.slug; }); })
+      && R.uncertain.every(function (p) { return uni.some(function (u) { return u.slug === p.slug && u.cls === 'uncertain'; }); })
+      && R.excluded.every(function (p) { return uni.some(function (u) { return u.slug === p.slug && u.cls === 'excluded'; }); });
+    if (!ok) f.push('universe mismatch');
+    el.textContent = f.length ? 'Integrity check FAILED: ' + f.join('; ') + '.'
+      : 'Integrity check: 198/198 values recomputed · ranks verified · totals match · watchlist 40/40 · universe 758 accounted for';
+    el.className = 'integrity ' + (f.length ? 'bad' : 'ok');
+  })();
+
   /* Chart helpers: horizontal bars, donut, log-scale interval chart */
   var PALETTE = ['#0f7a5a', '#4a6fa5', '#b7791f', '#7c6aa8'];
-  function hbars(el, items, fmt) {
+  /* Shorten a label at a word boundary, never mid-word. */
+  function shortLabel(s, w) {
+    var max = Math.floor(w / 5.8);
+    if (s.length <= max) return s;
+    var c = s.slice(0, max - 1), i = c.lastIndexOf(' ');
+    return (i > 4 ? c.slice(0, i) : c) + '…';
+  }
+  function hbars(el, items, fmt, opts) {
+    var lw = (opts || {}).labelW || 112, bw = (opts || {}).barW || 150;
     var max = 0, i, d;
     for (i = 0; i < items.length; i++) if (items[i].value > max) max = items[i].value;
     var h = items.length * 22 + 8, s = '<svg viewBox="0 0 360 ' + h + '" width="100%" role="img">';
     for (i = 0; i < items.length; i++) {
       d = items[i];
-      var y = 8 + i * 22, w = Math.max(1, d.value / max * 150);
-      s += '<text x="0" y="' + (y + 11) + '" class="cl">' + esc(d.label.slice(0, 18)) + '</text>'
-        + '<rect x="112" y="' + y + '" width="' + w.toFixed(1) + '" height="14" rx="2" fill="' + (d.color || PALETTE[0]) + '"/>'
-        + '<text x="' + (118 + w) + '" y="' + (y + 11) + '" class="cv">' + (d.text || fmt(d.value)) + '</text>';
+      var y = 8 + i * 22, w = Math.max(1, d.value / max * bw);
+      s += '<text x="0" y="' + (y + 11) + '" class="cl">' + esc(shortLabel(d.label, lw)) + '</text>'
+        + '<rect x="' + lw + '" y="' + y + '" width="' + w.toFixed(1) + '" height="14" rx="2" fill="' + (d.color || PALETTE[0]) + '"/>'
+        + '<text x="' + (lw + 6 + w) + '" y="' + (y + 11) + '" class="cv">' + (d.text || fmt(d.value)) + '</text>';
     }
     el.innerHTML = s + '</svg>';
   }
@@ -124,7 +161,7 @@
     var list = R.rows.slice(0, topN).map(function (r) {
       return { label: r.rank + '. ' + r.name, value: r.implied_value_usd };
     });
-    hbars($('ch-top'), list, money);
+    hbars($('ch-top'), list, money, { labelW: 170, barW: 120 });
     $('cap-top').textContent = 'Top ' + topN + ' of 198 by modelled implied value. Model estimates, not prices; the order is the TVL order.';
     $('top10').className = topN === 10 ? 'on' : '';
     $('top20').className = topN === 20 ? 'on' : '';
@@ -348,6 +385,14 @@
     $('d-why').textContent = 'Why this rank: the implied value comes from TVL alone. Growth, age, category and chain count were tested and rejected by repeated nested validation, so they do not enter the formula — which is why the ranking order is the TVL order. The interval is an 80% empirical prediction interval (observed coverage 0.800), not a confidence interval. Typical error ×3.59.';
     ilog($('ch-interval'), r);
     $('cap-interval').textContent = 'Log scale. All three intervals share the same out-of-fold residuals; none is a guarantee.';
+    var peers = r.peers || [];
+    $('d-peers').innerHTML = peers.map(function (p) {
+      var iv = Math.max(1, Math.round(Math.exp(R.model.log_intercept + R.model.log_slope * Math.log(p.tvl_usd))));
+      return '<tr><td>' + esc(p.name) + '</td><td class="num">' + money(p.tvl_usd) + '</td><td class="num">' + money(p.mcap_usd) + '</td><td class="num">' + (p.mcap_usd / p.tvl_usd).toFixed(2) + '×</td><td class="num">' + money(iv) + '</td></tr>';
+    }).join('') || '<tr><td colspan="5">No priced peer in this category.</td></tr>';
+    $('cap-peers').textContent = peers.length
+      ? 'Live-token protocols in the same category, nearest by TVL. Market caps are facts; the model column applies the formula.'
+      : 'No live-token protocol in this category has a positive market cap.';
     $('d-farm').innerHTML = r.farm_steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
     $('d-econ').textContent = 'Farm economics (illustrative estimate): capital $' + r.farm_capital_usd + ' · estimated total gas about $' + r.farm_gas_total_usd + ' · gas is about ' + r.farm_gas_share_pct + '% of the capital. Gas assumes ordinary gas levels ($2–$8 per transaction); the snapshot carries no gas data.';
     var calc = $('calc-cap');

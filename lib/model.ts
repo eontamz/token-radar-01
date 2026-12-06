@@ -110,6 +110,7 @@ export interface RadarRow {
   farm_gas_total_usd: number;
   farm_gas_share_pct: number;
   watchlist: boolean;
+  peers: PeerRow[];
 }
 
 /** A live-token protocol: it already trades, so the board shows the market's own value. */
@@ -142,6 +143,21 @@ export interface ExcludedRow {
   chains: string[];
   tvl_usd: number;
   reasons: string[];
+}
+
+/** A priced peer: a live-token protocol in the same category, with a positive market cap. */
+export interface PeerRow {
+  slug: string;
+  name: string;
+  tvl_usd: number;
+  mcap_usd: number;
+}
+
+/** One protocol's class in the universe ledger: ranked, live, uncertain or excluded. */
+export type UniverseClass = 'ranked' | 'live' | 'uncertain' | 'excluded';
+export interface UniverseRow {
+  slug: string;
+  cls: UniverseClass;
 }
 
 export interface RadarData {
@@ -181,6 +197,8 @@ export interface RadarData {
   uncertain: UncertainRow[];
   excluded: ExcludedRow[];
   excluded_counts: Record<string, number>;
+  watchlist: string[];
+  universe: UniverseRow[];
 }
 
 /** Why the snapshot is not one this model can score. */
@@ -400,7 +418,7 @@ function actionsFor(p: SnapshotProtocol, capital: number, chain: string): [strin
  * The risk of the protocol's category, added to the hold step. These are
  * risks of the category, never claims about a specific protocol's features.
  */
-function riskClauseFor(p: SnapshotProtocol): string {
+export function riskClauseFor(p: SnapshotProtocol): string {
   const c = (p.category ?? '').toLowerCase();
   if (c.includes('aggregator') || c.includes('curator') || c.includes('allocator')) return ' A vault strategy can lose value if its positions turn bad.';
   if (c.includes('lend') || c.includes('cdp') || c.includes('collateral')) return ' A borrow can be liquidated if the collateral value falls.';
@@ -638,8 +656,41 @@ export function excludedCounts(snapshot: Snapshot): Record<string, number> {
   return counts;
 }
 
+/**
+ * The five nearest priced peers of one ranked protocol: live-token
+ * protocols in the same category with a positive market cap, nearest by
+ * log TVL — the same scale the model is fitted on. A category with no
+ * priced live protocol gets an empty list, never an invented peer.
+ */
+export function peersFor(p: SnapshotProtocol, livePriced: SnapshotProtocol[]): PeerRow[] {
+  if (p.category === null) return [];
+  return livePriced
+    .filter((q) => q.category === p.category && q.slug !== p.slug)
+    .map((q) => ({ q, d: Math.abs(Math.log(q.tvl_usd) - Math.log(p.tvl_usd)) }))
+    .sort((a, b) => a.d - b.d || (a.q.slug < b.q.slug ? -1 : a.q.slug > b.q.slug ? 1 : 0))
+    .slice(0, 5)
+    .map(({ q }) => ({ slug: q.slug, name: q.name, tvl_usd: q.tvl_usd, mcap_usd: q.mcap_usd! }));
+}
+
+/**
+ * The whole snapshot as a ledger: every protocol once, with its class.
+ * The four classes partition the snapshot — a protocol that fits none of
+ * them fails the build loudly instead of being silently misclassified.
+ */
+export function universeLedger(snapshot: Snapshot): UniverseRow[] {
+  const rows: UniverseRow[] = [];
+  for (const p of snapshot.protocols) {
+    if (isEligible(p)) rows.push({ slug: p.slug, cls: 'ranked' });
+    else if (isLiveToken(p)) rows.push({ slug: p.slug, cls: 'live' });
+    else if (isMixedToken(p)) rows.push({ slug: p.slug, cls: 'uncertain' });
+    else if (isPreToken(p)) rows.push({ slug: p.slug, cls: 'excluded' });
+    else throw new SnapshotError(`protocol ${p.slug} fits no universe class`);
+  }
+  return rows;
+}
+
 /** A board row's compact form for data.js, with the farm plan carried verbatim. */
-export function radarRow(row: BoardRow, watchlist: boolean): RadarRow {
+export function radarRow(row: BoardRow, watchlist: boolean, peers: PeerRow[]): RadarRow {
   const verificationFirst = isVerificationFirst(row);
   const capital = verificationFirst ? 0 : capitalFor(row);
   const hold = holdDaysFor(row.age_days);
@@ -663,6 +714,7 @@ export function radarRow(row: BoardRow, watchlist: boolean): RadarRow {
     farm_gas_total_usd: gasTotal,
     farm_gas_share_pct: verificationFirst ? 0 : Math.round((100 * gasTotal) / capital),
     watchlist,
+    peers,
   };
 }
 
@@ -675,6 +727,7 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
   const belowFloor = board.filter((r) => !watchlist.has(r.slug) && r.tvl_usd < snapshot.floor_usd).length;
   const aboveFloor = board.filter((r) => !watchlist.has(r.slug) && r.tvl_usd >= snapshot.floor_usd).length;
   const excluded = snapshot.protocols.filter((p) => isPreToken(p) && exclusionReasons(p).length > 0).length;
+  const livePriced = snapshot.protocols.filter((p) => isLiveToken(p) && typeof p.mcap_usd === 'number' && p.mcap_usd > 0);
   const radar: RadarData = {
     as_of: snapshot.as_of,
     source: snapshot.source,
@@ -707,11 +760,13 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
     live_size: live.length,
     uncertain_size: uncertain.length,
     excluded_size: excluded,
-    rows: board.map((r) => radarRow(r, watchlist.has(r.slug))),
+    rows: board.map((r) => radarRow(r, watchlist.has(r.slug), peersFor(r, livePriced))),
     live,
     uncertain,
     excluded: excludedRows(snapshot),
     excluded_counts: excludedCounts(snapshot),
+    watchlist: snapshot.watchlist,
+    universe: universeLedger(snapshot),
   };
   return { board, radar };
 }

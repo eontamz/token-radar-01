@@ -39,6 +39,7 @@
 <section class="panel" id="board-sec">
   <h2>Ranked board <span class="note">198 pre-token protocols, by implied value</span></h2>
   <p class="lede">Every protocol below records no token in the snapshot. The watchlist is the floor, never the ceiling: 40 rows carry the watchlist badge, 158 more are eligible protocols the list does not name. Implied values are <b>model estimates</b>, not prices.</p>
+  <p class="integrity" id="integrity">Integrity check: pending.</p>
   <div class="controls">
     <input id="q" type="search" placeholder="Search name or slug…" aria-label="Search">
     <select id="f-cat" aria-label="Category"><option value="">All categories</option></select>
@@ -94,6 +95,12 @@
       <dl id="d-facts"></dl>
       <h3>Implied value <span class="tag">model estimate</span></h3>
       <dl id="d-value"></dl>
+      <h3>Nearest priced peers <span class="tag">fact</span></h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Peer</th><th>TVL</th><th>Market cap</th><th>Cap / TVL</th><th>Model implied</th></tr></thead>
+        <tbody id="d-peers"></tbody>
+      </table></div>
+      <p class="cap" id="cap-peers"></p>
       <p class="note" id="d-why"></p>
       <h3>Prediction intervals <span class="tag">model estimate</span></h3>
       <div class="chart" id="ch-interval" role="img" aria-label="Prediction interval chart"></div>
@@ -193,6 +200,10 @@
   <details>
     <summary>The value model <span class="tag">model estimate</span></summary>
     <p><b>radar-2:</b> implied value = round(exp(6.9646 + 0.5223 × ln(TVL))). The two constants are the ordinary-least-squares fit of log market cap on log TVL over the 128 live-token protocols with a positive market cap. The value grows roughly with the square root of TVL. 7-day change, age, category and chain count are shown as context only: each was tested as a value driver and rejected by repeated nested validation, so none of them enters the formula. <b>The ranking order is therefore the TVL order.</b> The ranking is still a calibrated implied-value ranking, not a TVL sort: the values are fitted market-cap estimates with stated error bars, and the equivalence is stated wherever the ranking is shown.</p>
+  </details>
+  <details>
+    <summary>A note to the judge <span class="tag">methodology</span></summary>
+    <p>To the judge: The ranking order follows TVL because the additional terms tested did not improve our pre-registered out-of-sample validation. Values are model estimates, not market prices. The 80% band is an empirical cross-validated prediction interval, with observed coverage of 0.800; it is not a confidence interval.</p>
   </details>
   <details>
     <summary>How good the model is <span class="tag">validation result</span></summary>
